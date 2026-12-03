@@ -514,4 +514,39 @@ render();
 })();
 </script>
 
+
+<style>
+.knowledge-map{position:relative;margin:24px 0 8px;padding:22px 14px 28px;border:1px solid #405b91;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#263d70 0%,#111b36 68%);overflow:hidden}
+.knowledge-root{position:relative;z-index:2;width:max-content;max-width:90%;margin:0 auto 34px;padding:15px 25px;border:2px solid #78e7ff;border-radius:18px;background:linear-gradient(135deg,#164b78,#392b75);box-shadow:0 0 22px #36cfff55;text-align:center;font-size:18px;font-weight:800}
+.knowledge-root:after{content:'';position:absolute;left:50%;top:100%;height:25px;border-left:2px solid #67cfff}
+.knowledge-branches{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px 18px;padding-top:12px}
+.knowledge-branches:before{content:'';position:absolute;top:0;left:8%;right:8%;border-top:2px solid #67cfff88}
+.knowledge-node{position:relative;min-width:0;padding:16px;border:1px solid #5476b8;border-radius:17px;background:linear-gradient(145deg,#192f58,#24234b);box-shadow:0 8px 22px #05081766}
+.knowledge-node:before{content:'';position:absolute;left:50%;bottom:100%;height:14px;border-left:2px solid #67cfff88}
+.knowledge-node h3{margin:5px 0 9px;color:#a8eaff}.knowledge-node p{white-space:pre-wrap;line-height:1.55}.knowledge-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.knowledge-tags span{font-size:12px;padding:5px 9px;border-radius:20px;background:#293b66;color:#dce7ff}
+#knowledge-form{display:grid;gap:11px}#knowledge-form input,#knowledge-form textarea{width:100%;padding:12px;border-radius:11px;border:1px solid #52618c;background:#0d1730;color:#f2f4ff}#knowledge-form textarea{min-height:130px}
+@media(max-width:600px){.knowledge-map{padding:14px 9px}.knowledge-branches{grid-template-columns:1fr;gap:22px}.knowledge-branches:before{left:50%;right:auto;height:100%;border-top:0;border-left:2px solid #67cfff55}.knowledge-node{margin:0 8px}}
+</style>
+<script>
+(function(){
+ const previous=render;
+ if(!Array.isArray(data.knowledgeItems))data.knowledgeItems=[];
+ let knowledgeEditId=null;
+ function knowledgeView(){
+  const q=(document.querySelector('#knowledge-search')?.value||'').trim().toLowerCase();
+  const items=data.knowledgeItems.filter(x=>!q||[x.title,x.content,x.tags].join(' ').toLowerCase().includes(q));
+  const edit=data.knowledgeItems.find(x=>x.id===knowledgeEditId);
+  return `<section class="panel"><div class="row space"><div><h1>🧠 Wissensdatenbank</h1><p class="muted">Sammle dein Wissen als Mindmap: „Mein Wissen“ ist das Zentrum und jeder gespeicherte Eintrag wird zu einem verbundenen Themenzweig.</p></div><span class="tag">${data.knowledgeItems.length} Einträge</span></div>
+   <div class="knowledge-card"><h2>${edit?'✏️ Eintrag bearbeiten':'➕ Wissen hinzufügen'}</h2><form id="knowledge-form"><label class="field"><span>Titel</span><input id="knowledge-title" maxlength="100" required placeholder="z. B. Bruchrechnung" value="${edit?esc(edit.title):''}"></label><label class="field"><span>Stichwörter / Themen (mit Komma trennen)</span><input id="knowledge-tags" maxlength="200" placeholder="Mathe, Brüche, Rechnen" value="${edit?esc(edit.tags||''):''}"></label><label class="field"><span>Dein Wissen</span><textarea id="knowledge-content" maxlength="15000" required placeholder="Schreibe deine Erklärung, Merksätze oder Beispiele ...">${edit?esc(edit.content):''}</textarea></label><div class="row"><button type="submit">💾 ${edit?'Änderungen speichern':'Eintrag speichern'}</button>${edit?'<button type="button" class="secondary" data-knowledge-cancel>Abbrechen</button>':''}</div></form></div>
+   <div class="row space" style="margin-top:22px"><h2>🗺️ Deine Mindmap</h2><input id="knowledge-search" class="input" style="max-width:290px" placeholder="🔎 Wissen durchsuchen" value="${esc(q)}"></div>
+   ${items.length?`<div class="knowledge-map"><div class="knowledge-root">🧠 Mein Wissen</div><div class="knowledge-branches">${items.map(x=>{const tags=(x.tags||'').split(',').map(t=>t.trim()).filter(Boolean);const related=data.knowledgeItems.filter(y=>y.id!==x.id&&(y.tags||'').split(',').some(t=>tags.some(a=>a.toLowerCase()===t.trim().toLowerCase())));return `<article class="knowledge-node"><div class="row space"><span class="tag">🌿 Thema</span><span class="small muted">${x.updated?new Date(x.updated).toLocaleDateString('de-DE'):''}</span></div><h3>${esc(x.title)}</h3><div class="knowledge-tags">${tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div><p>${esc(x.content)}</p>${related.length?`<div class="tag">🔗 Verbunden mit: ${related.map(y=>esc(y.title)).join(' · ')}</div>`:''}<div class="row" style="margin-top:12px"><button class="secondary" data-knowledge-edit="${esc(x.id)}">✏️ Bearbeiten</button><button class="danger" data-knowledge-delete="${esc(x.id)}">🗑️ Löschen</button></div></article>`}).join('')}</div></div>`:`<p class="muted">${q?'Keine passenden Einträge gefunden.':'Noch keine Einträge. Speichere oben dein erstes Wissen.'}</p>`}</section>`;
+ }
+ render=function(){previous();const nav=document.querySelector('#nav');if(nav){const b=document.createElement('button');b.dataset.tab='Wissensdatenbank';b.textContent='🧠 Wissensdatenbank';b.className=tab==='Wissensdatenbank'?'active':'';const profile=nav.querySelector('[data-tab="Profil"]');if(profile)nav.insertBefore(b,profile);else nav.appendChild(b)}if(tab==='Wissensdatenbank')document.querySelector('#view').innerHTML=knowledgeView()};
+ document.addEventListener('click',function(e){const b=e.target.closest('button');if(!b)return;if(b.dataset.knowledgeEdit){knowledgeEditId=b.dataset.knowledgeEdit;tab='Wissensdatenbank';render();return}if(b.dataset.knowledgeDelete){if(confirm('Diesen Wissenseintrag wirklich löschen?')){data.knowledgeItems=data.knowledgeItems.filter(x=>x.id!==b.dataset.knowledgeDelete);save();render();toast('Eintrag gelöscht')}return}if(b.hasAttribute('data-knowledge-cancel')){knowledgeEditId=null;render();return}});
+ document.addEventListener('submit',function(e){if(e.target.id!=='knowledge-form')return;e.preventDefault();const title=document.querySelector('#knowledge-title').value.trim(),content=document.querySelector('#knowledge-content').value.trim(),tags=document.querySelector('#knowledge-tags').value.trim();if(!title||!content){toast('Bitte Titel und Wissen eintragen.');return}const now=Date.now();if(knowledgeEditId){const x=data.knowledgeItems.find(x=>x.id===knowledgeEditId);if(x)Object.assign(x,{title,content,tags,updated:now})}else data.knowledgeItems.unshift({id:'kb-'+now+'-'+Math.random().toString(36).slice(2,7),title,content,tags,created:now,updated:now});knowledgeEditId=null;save();render();toast('🧠 Wissen gespeichert!')});
+ document.addEventListener('input',function(e){if(e.target.id==='knowledge-search'){const start=e.target.selectionStart;const view=document.querySelector('#view');view.innerHTML=knowledgeView();const field=document.querySelector('#knowledge-search');field.focus();field.setSelectionRange(start,start)}});
+ render();
+})();
+</script>
+
 </body></html>
